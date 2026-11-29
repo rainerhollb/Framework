@@ -63,21 +63,46 @@ public struct Time : Describable {
    
    static let ONE_SECOND : TimeInterval = 1.0
    
-   public static func wait(_ nanos: UInt64, _ callerDescripton: String = "") async {
+   /**
+    Waits, unless the task is cancelled, e.g. by closing the SwiftUI view whose .task runs it.
+    Returns false if cancelled: a loop calling it must then end, else it runs on without pause.
+    For loops refreshing a view see repeatUntilCancelled.
+    */
+   public static func wait(_ nanos: UInt64, _ callerDescripton: String = "") async -> Bool {
       do {
          try await Task.sleep(nanoseconds: nanos)
-      } catch let ERROR {
-         Log.timed(ERROR.localizedDescription + " " + callerDescripton, Self.typeName)
+         return true
+      } catch {
+         Log.timed("waiting cancelled " + callerDescripton, Self.typeName)
+         return false
       }
    }
 
+   /**
+    Runs body, waits, runs it again ... until the task is cancelled.
+    The pattern for refreshing a view:  .task { await Time.repeatUntilCancelled(every: NANOS) { ... } }
+    */
+   public static func repeatUntilCancelled(every nanos: UInt64, _ callerDescripton: String = "",
+                                           _ body: @MainActor () async -> Void) async {
+      while !Task.isCancelled {
+         await body()
+         if !(await wait(nanos, callerDescripton)) {
+            return
+         }
+      }
+   }
+
+   /**
+    Returns false if the task is cancelled: a loop calling it must then end.
+    */
+   @discardableResult
    public static func waitUntilNextFullSecond(
       additional: TimeInterval? = 0.0,
       expectedMaximumNanos: UInt64? = nil,
       expectedMinimumNanos: UInt64? = nil,
       caller: String = "",
       log: Log? = nil
-   ) async {
+   ) async -> Bool {
       let NOW = now()
       do {
          let NANOS_TO_WAIT = nanosecondsTo(
@@ -109,13 +134,14 @@ public struct Time : Describable {
                log!.timedError(TEXT2, typeName)
             }
          }
-         await wait(NANOS_TO_WAIT, caller)
+         return await wait(NANOS_TO_WAIT, caller)
       } catch let ERROR {
          if log == nil {
             Log.timed(ERROR.localizedDescription + " " + caller, Self.typeName)
          } else {
             log!.timed(ERROR.localizedDescription + " " + caller, Self.typeName)
          }
+         return !Task.isCancelled
       }
    }
    

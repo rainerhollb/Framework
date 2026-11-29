@@ -139,7 +139,7 @@ public struct Cellular : Describable {
             // * fast updates of KB/s metrics.
             // Without connections fast updates of KB/s metrics were not experienced.
             
-         } while true
+         } while !Task.isCancelled // without this check a cancelled task would loop without pause
       } catch let ERROR {
          log.timed("cellularUsageText=" + ERROR.localizedDescription, typeName)
          await mobileConsumptionTextActor.update(ERROR.localizedDescription)
