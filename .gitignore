@@ -1,3 +1,6 @@
 
 .DS_Store
 *.xcuserstate
+
+# build products of Swift Package Manager
+.build/
