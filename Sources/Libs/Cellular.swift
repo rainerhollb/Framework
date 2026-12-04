@@ -32,6 +32,13 @@ public struct Cellular : Describable {
     */
    public static let MOBILE_INTERNET_CHECK_NEXT_FULL_SECOND_SYNC_PRE = syncPre()
    
+   /**
+    iOS itself uses mobile internet now and then, also in a Wifi network: bursts of some KB
+    (11 KB within a second were seen after 9 min). This much within the last minute is taken as such
+    low traffic, not caused by the app; a radio stream uses at least 30 times as much.
+    */
+   static let LOW_TRAFFIC_PER_MINUTE: UInt64 = 64 * 1024
+   
    // do not change this format because it is parsed below
    public static let MOBILE_LIMIT_NONE = "none"
    static let MOBILE_LIMIT_1MB = "1 " + Units.MB
@@ -84,6 +91,7 @@ public struct Cellular : Describable {
          var sessionStartDate : Date? = nil
          let SESSION_START_TOTAL_CONSUMPTION : UInt64 = SystemDataUsage.wwanComplete
          var lastCellularBytes : UInt64?
+         var recentConsumption : [(date: Date, bytes: UInt64)] = []
          var cellularUsageText : String = ""
          var lastCheckDate : Date = Time.now()
          
@@ -116,6 +124,7 @@ public struct Cellular : Describable {
             await checkCellularConsumption(
                startCellularUsageUInt: SESSION_START_TOTAL_CONSUMPTION,
                lastCellularBytes: &lastCellularBytes,
+               recentConsumption: &recentConsumption,
                CHECK_START_DATE: sessionStartDate!,
                lastCheckDate: lastCheckDate,
                mobileLimitActor: mobileLimitActor,
@@ -162,6 +171,7 @@ public struct Cellular : Describable {
    private static func checkCellularConsumption(
       startCellularUsageUInt: UInt64,
       lastCellularBytes: inout UInt64?,
+      recentConsumption: inout [(date: Date, bytes: UInt64)],
       CHECK_START_DATE: Date,
       lastCheckDate: Date,
       mobileLimitActor : TextActor,
@@ -214,6 +224,12 @@ public struct Cellular : Describable {
       let CELLULAR_TOTAL_CONSUMPTION_MB : Float = Float(CELLULAR_CONSUMPTION_WHILE_SESSION) / Float(Units.M)
       let DISTANCE_TO_SESSIONSTART : TimeInterval = CHECK_START_DATE.distance(to: Time.now())
       
+      // consumption within the last minute
+      let NOW = Time.now()
+      recentConsumption.append((NOW, CELLULAR_TOTAL_CONSUMPTION))
+      recentConsumption.removeAll { $0.date.distance(to: NOW) > 60 }
+      let LAST_MINUTE : UInt64 = CELLULAR_TOTAL_CONSUMPTION - (recentConsumption.first?.bytes ?? CELLULAR_TOTAL_CONSUMPTION)
+      
       // Low Traffic Detection:
       // iOS has some low traffic also when using Wifi - this we want to allow and only display
       // ca. 1024 B / min. but sometimes in a 2048 burst (maybe sent/received)
@@ -224,8 +240,10 @@ public struct Cellular : Describable {
          isLowCellularTrafic =
          CELLULAR_CONSUMPTION_WHILE_SESSION <= 2048// sometimes 2 K packages are used
          || CELLULAR_CONSUMPTION_WHILE_SESSION_PER_MINUTE <= 1024.0 * 1.1 // allow 1 K per minute
+         // limit none: bursts of iOS; with a real limit the consumption counts as a whole
+         || (MOBILE_LIMIT == MOBILE_LIMIT_NONE && LAST_MINUTE <= LOW_TRAFFIC_PER_MINUTE)
          if CELLULAR_CONSUMPTION_WHILE_SESSION > mobileLimit! && isLowCellularTrafic {
-            lowCellularTraficText = "\nlow mobile traffic \(CELLULAR_CONSUMPTION_WHILE_SESSION) B, \(lround(CELLULAR_CONSUMPTION_WHILE_SESSION_PER_MINUTE)) B/min"
+            lowCellularTraficText = "\nlow mobile traffic \(CELLULAR_CONSUMPTION_WHILE_SESSION) B, \(LAST_MINUTE) B in the last minute"
          }
       }
       
