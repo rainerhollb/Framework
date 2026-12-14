@@ -6,6 +6,7 @@ import PackageDescription
 
 let package = Package(
     name: "Framework",
+    defaultLocalization: "en",
     platforms: [
       .iOS(.v15), .macOS(.v10_13), .tvOS(.v13)
     ],
@@ -34,7 +35,8 @@ let package = Package(
             dependencies: ["Extensions"]),
         .target(
             name: "Radio",
-            dependencies: ["Libs"]),
+            dependencies: ["Libs"],
+            resources: [.process("Resources")]),
         .testTarget(
             name: "ExtensionsTests",
             dependencies: ["Extensions"]),

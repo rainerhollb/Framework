@@ -799,8 +799,8 @@ extension MultiPeerSession: MCSessionDelegate {
       if RadioStation.isRetired(RADIO_STATION) {
          LOG.timed("ignored retired radio station \(RADIO_STATION.name) from \(peerID.displayName)", Self.CLASS_AND_DEVICE)
          RejectedRadioStations.shared.addNotice(
-            peerID.displayName + " offered \"" + RADIO_STATION.name
-            + "\", which is no longer offered by its provider. It was ignored.")
+            L("%@ offered \"%@\", which is no longer offered by its provider. It was ignored.",
+              peerID.displayName, RADIO_STATION.name))
          return
       }
       
@@ -1040,31 +1040,32 @@ public final class PeeringCheck: Describable {
       case .localNetworkDenied:
          // the iPad app on a Mac: macOS lists only apps added by hand, its settings look different
          if ProcessInfo.processInfo.isiOSAppOnMac {
-            return RadioHost.APP_NAME + " may not use the local network, so it cannot connect to other devices.\n\n"
+            return L("%@ may not use the local network, so it cannot connect to other devices.\n\n"
                + "Allow it in System Settings › Privacy & Security › Local Network. "
-               + "If " + RadioHost.APP_NAME + " is not in the list, add it first with \"+\" and choose it in the dialog, "
+               + "If %@ is not in the list, add it first with \"+\" and choose it in the dialog, "
                + "e.g. in Applications. Then switch it on. If the devices still do not connect, "
-               + "quit the app and start it again."
+               + "quit the app and start it again.", RadioHost.APP_NAME, RadioHost.APP_NAME)
          }
-         return RadioHost.APP_NAME + " may not use the local network, so it cannot connect to other devices.\n\n"
-            + "Allow it in Settings › Apps › " + RadioHost.APP_NAME + " › Local Network."
+         return L("%@ may not use the local network, so it cannot connect to other devices.\n\n"
+            + "Allow it in Settings › Apps › %@ › Local Network.", RadioHost.APP_NAME, RadioHost.APP_NAME)
       case .wifiOff:
          if ProcessInfo.processInfo.isiOSAppOnMac {
-            return "Wi-Fi is switched off, so this Mac cannot connect to other devices.\n\n"
+            return L("Wi-Fi is switched off, so this Mac cannot connect to other devices.\n\n"
                + "Switch it on in System Settings › Wi-Fi. If you do not want to use a Wi-Fi network, "
                + "e.g. one with a login page, disconnect it instead: hold the Option key, click the Wi-Fi icon "
-               + "in the menu bar and choose \"Disconnect\". The devices then connect directly."
+               + "in the menu bar and choose \"Disconnect\". The devices then connect directly.")
          }
-         return "Wifi is switched off, so this device cannot connect to other devices.\n\n"
+         return L("Wifi is switched off, so this device cannot connect to other devices.\n\n"
             + "Switch it on in Settings › Wifi. If you do not want to use a Wifi network, "
             + "e.g. one with a login page, disconnect it in the Control Center instead: "
-            + "the devices then connect directly."
+            + "the devices then connect directly.")
       case .nobodyFound:
-         return "No other device running " + RadioHost.PEER_APPS + " was found nearby. "
+         return L("No other device running %@ was found nearby. "
             + "On the other devices the app must be open and \"I understand\" tapped. "
             + "Establishing the connection may require 1 minute.\n\n"
             + "Public Wifi networks with a login page, e.g. in hotels or trains, often keep devices "
-            + "from finding each other: see \"important\" section \"Playing together\" part \"Troubleshooting\"."
+            + "from finding each other: see \"important\" section \"Playing together\" part \"Troubleshooting\".",
+                  L(RadioHost.PEER_APPS))
       }
    }
 }

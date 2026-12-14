@@ -25,7 +25,7 @@ import Libs
 // and also it seems to be good practice to use small views
 public struct WheelView: View, Describable {
    
-   public static let LIMIT_WHEEL_NAME = "mobile limit"
+   public static let LIMIT_WHEEL_NAME = L("mobile limit")
    
    public static var instance : WheelView?
    
@@ -71,19 +71,19 @@ public struct WheelView: View, Describable {
     in the System Settings by hand before it can be allowed.
     */
    public static func peeringHint() -> String {
-      let INTRO = "Nearby devices running " + RadioHost.PEER_APPS + " can play the same radio station together.\n\n"
+      let INTRO = L("Nearby devices running %@ can play the same radio station together.", L(RadioHost.PEER_APPS)) + "\n\n"
       if ProcessInfo.processInfo.isiOSAppOnMac {
          return INTRO
-            + "macOS may now ask whether the app is allowed to find devices on your local network. "
-            + "Allow it if you want to play together.\n\n"
-            + "If you are not asked, or to change it later, go to System Settings › Privacy & Security › Local Network. "
-            + "If " + RadioHost.APP_NAME + " is not in the list, add it first with \"+\" and choose it in the dialog, "
-            + "e.g. in Applications. Then switch it on."
+            + L("macOS may now ask whether the app is allowed to find devices on your local network. "
+                + "Allow it if you want to play together.\n\n"
+                + "If you are not asked, or to change it later, go to System Settings › Privacy & Security › Local Network. "
+                + "If %@ is not in the list, add it first with \"+\" and choose it in the dialog, "
+                + "e.g. in Applications. Then switch it on.", RadioHost.APP_NAME)
       }
       return INTRO
-         + "iOS may now ask whether the app is allowed to find devices on your local network. "
-         + "Allow it if you want to play together.\n\n"
-         + "You can change this later in Settings › Apps › " + RadioHost.APP_NAME + " › Local Network."
+         + L("iOS may now ask whether the app is allowed to find devices on your local network. "
+             + "Allow it if you want to play together.\n\n"
+             + "You can change this later in Settings › Apps › %@ › Local Network.", RadioHost.APP_NAME)
    }
 
    /**
@@ -126,11 +126,11 @@ public struct WheelView: View, Describable {
    }
    static private let WHEEL_HEIGHT = wheelHeight()
    
-   public let ADD_WARNING : Text = Text("Are you sure to add the currently played radio station?\n"
+   public let ADD_WARNING : Text = Text(L("Are you sure to add the currently played radio station?\n"
                                  + "Only add if you can trust the user of the sending device.\n"
                                  + "Do NOT add if you have any doubts about the radio station provided content\n"
                                  + "* that it is granted by the artists\n"
-                                 + "* that it contains legal texts without exception.")
+                                 + "* that it contains legal texts without exception."))
       .font(.body) // ignored
       // The compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions: .multilineTextAlignment(.left)
    
@@ -148,13 +148,13 @@ public struct WheelView: View, Describable {
          // Picker idea by https://www.hackingwithswift.com/quick-start/swiftui/pickers-in-forms
          
          VStack {
-            Section(header: Text("radio")
+            Section(header: Text(L("radio"))
                .textCase(Text.Case.lowercase) // <= CELLULAR_LIMIT_WHEEL_STRING contains completely lowercase
             ) {
                
                HStack {
                   
-                  Button("add"){presentReallyAdd = true}
+                  Button(L("add")){presentReallyAdd = true}
                      .font(.body)
                      .disabled(radioStationIsInList)
                      .task {
@@ -169,10 +169,10 @@ public struct WheelView: View, Describable {
                      }
                      // an alert, not a confirmationDialog: since the iOS 26 SDK the dialog hides its cancel button
                      .alert(
-                        "really add?",
+                        L("really add?"),
                         isPresented: $presentReallyAdd
                      ) {
-                        Button("yes", role: .destructive) {
+                        Button(L("yes"), role: .destructive) {
                            presentReallyAdd = false
                            RadioHost.LOG.timed("really add pressed", Self.typeName)
                            Task {
@@ -189,21 +189,21 @@ public struct WheelView: View, Describable {
                               }
                            }
                         }
-                        Button("cancel", role: .cancel) {
+                        Button(L("cancel"), role: .cancel) {
                            presentReallyAdd = false
                            RadioHost.LOG.timed("cancel add pressed", Self.typeName)
                         }
                      } message: { ADD_WARNING }
                   
-                  Button("delete"){presentReallyDelete = true}
+                  Button(L("delete")){presentReallyDelete = true}
                      .font(.body)
                      .disabled(!radioStationIsInList)
                   // using .task result of "add" button
                      .alert(
-                        "really delete?",
+                        L("really delete?"),
                         isPresented: $presentReallyDelete
                      ) {
-                        Button("yes", role: .destructive) {
+                        Button(L("yes"), role: .destructive) {
                            presentReallyDelete = false
                            RadioHost.LOG.timed("really delete pressed", Self.typeName)
                            Task {
@@ -224,12 +224,12 @@ public struct WheelView: View, Describable {
                               }
                            }
                         }
-                        Button("cancel", role: .cancel) {
+                        Button(L("cancel"), role: .cancel) {
                            presentReallyDelete = false
                            RadioHost.LOG.timed("cancel delete pressed", Self.typeName)
                         }
                      } message: {
-                        Text("Are you sure to delete the selected wheel radio station?")
+                        Text(L("Are you sure to delete the selected wheel radio station?"))
                            .font(.body) // ignored
                      }
                   
@@ -292,7 +292,7 @@ public struct WheelView: View, Describable {
 
       }
       
-      Button("important") {
+      Button(L("important")) {
          // If someone presses the button he wants to see infos again
          presentImportantInfos = true
          RadioHost.LOG.timed("important button pressed", Self.typeName)
@@ -301,8 +301,8 @@ public struct WheelView: View, Describable {
       .sheet(isPresented: $presentImportantInfos, onDismiss: importantInfosDismissed) {
          importantInfosSheet
       }
-      .alert("Playing together", isPresented: $presentPeeringHint) {
-         Button("Continue") {
+      .alert(L("Playing together"), isPresented: $presentPeeringHint) {
+         Button(L("Continue")) {
             UserDefaults.standard.set(true, forKey: WheelView.PEERING_HINT_SHOWN_KEY)
             RadioHost.LOG.timed("peering hint confirmed", Self.typeName)
             multiPeerSession.start()

@@ -20,7 +20,13 @@ public enum RadioHost {
    /** shown in texts, e.g. "Bottle Petrol Lamp may not use the local network" */
    nonisolated(unsafe) public static var APP_NAME = "Bottle Petrol Lamp"
 
-   /** the apps that play together, for texts like "no other device running … was found" */
+   /**
+    The language of the texts of the radio, e.g. "de"; nil: the language of the app.
+    Set it before the radio shows its first text.
+    */
+   nonisolated(unsafe) public static var LANGUAGE: String? = nil
+
+   /** the apps that play together, for texts like "no other device running … was found"; translated */
    nonisolated(unsafe) public static var PEER_APPS = "Bottle Petrol Lamp or DemSysDeu"
 
    /** logged from all threads */

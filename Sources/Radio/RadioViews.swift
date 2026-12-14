@@ -37,9 +37,9 @@ public struct ConnectionLineView: View, Describable {
       case 0:
          return ""
       case 1:
-         return "connected with " + names[0]
+         return L("connected with %@", names[0])
       default:
-         return "connected with \(names.count) devices"
+         return L("connected with %d devices", names.count)
       }
    }
 
@@ -71,7 +71,7 @@ public struct ConnectionLineView: View, Describable {
                } label: {
                   Image(systemName: "slider.horizontal.3")
                }
-               .accessibilityLabel("delay of the output")
+               .accessibilityLabel(L("delay of the output"))
             }
             .font(.footnote)
             .foregroundColor(.secondary)
@@ -89,17 +89,17 @@ public struct ConnectionLineView: View, Describable {
       } label: {
          Label(ownName, systemImage: "person.crop.circle")
       }
-      .accessibilityLabel("name of this device: " + ownName)
+      .accessibilityLabel(L("name of this device: %@", ownName))
       .font(.footnote)
       .lineLimit(1)
       .sheet(isPresented: $presentNickname) {
          RenameSheet(title: MultiPeerSession.nickname() ?? "",
                      placeholder: MultiPeerSession.deviceName(),
-                     heading: "Name of this device",
+                     heading: L("Name of this device"),
                      maxLength: MultiPeerSession.MAX_NICKNAME_LENGTH,
-                     note: "Other devices see this name, also as the singer of your recordings. "
+                     note: L("Other devices see this name, also as the singer of your recordings. "
                         + "Leave it empty for the device model name.\n\n"
-                        + "A new name is used after the app is started again.",
+                        + "A new name is used after the app is started again."),
                      done: { name in
                         if let name {
                            MultiPeerSession.setNickname(name)
@@ -120,24 +120,24 @@ public struct ConnectionLineView: View, Describable {
                Button {
                   reasonText = Relay.shared.explanation() + "\n\nDetails:\n"
                      + Relay.shared.diagnosis().joined(separator: "\n")
-                  reasonTitle = "Radio not passed on"
+                  reasonTitle = L("Radio not passed on")
                   presentReason = true
                } label: {
                   Image(systemName: "questionmark.circle")
                }
-               .accessibilityLabel("why the radio is not passed on")
+               .accessibilityLabel(L("why the radio is not passed on"))
             }
          } else if notConnected {
             // only a short line: for a device played solo the reason would be a nuisance
-            Text("not connected to other devices")
+            Text(L("not connected to other devices"))
             Button {
                reasonText = PeeringCheck.text(PeeringCheck.shared.reason())
-               reasonTitle = "Not connected"
+               reasonTitle = L("Not connected")
                presentReason = true
             } label: {
                Image(systemName: "questionmark.circle")
             }
-            .accessibilityLabel("why not connected")
+            .accessibilityLabel(L("why not connected"))
          } else {
             Text(" ")
          }
@@ -198,7 +198,7 @@ public struct ImportantSheet: View {
    
    public var body: some View {
       VStack(spacing: 16) {
-         Text("Important")
+         Text(L("Important"))
             .font(.title2.bold())
             .padding(.top)
          
@@ -211,7 +211,7 @@ public struct ImportantSheet: View {
          }
          
          Button(role: .destructive, action: understood) {
-            Text("I understand")
+            Text(L("I understand"))
                .font(.headline)
                .frame(maxWidth: .infinity)
          }
@@ -219,7 +219,7 @@ public struct ImportantSheet: View {
          .controlSize(.large)
          
          Button(role: .cancel, action: cancelled) {
-            Text("cancel")
+            Text(L("cancel"))
                .frame(maxWidth: .infinity)
          }
          .buttonStyle(.bordered)
@@ -239,18 +239,18 @@ public struct RenameSheet: View {
    
    @State public var title: String
    public let placeholder: String
-   public var heading = "Name of the recording"
+   public var heading = L("Name of the recording")
    public var maxLength = 24
    /** below the field, e.g. what an empty name means */
    public var note: String? = nil
    /** nil when cancelled */
    public let done: (String?) -> Void
 
-   public init(title: String, placeholder: String, heading: String = "Name of the recording", maxLength: Int = 24,
+   public init(title: String, placeholder: String, heading: String? = nil, maxLength: Int = 24,
                note: String? = nil, done: @escaping (String?) -> Void) {
       _title = State(initialValue: title)
       self.placeholder = placeholder
-      self.heading = heading
+      self.heading = heading ?? L("Name of the recording")
       self.maxLength = maxLength
       self.note = note
       self.done = done
@@ -296,7 +296,7 @@ public struct RenameSheet: View {
          Button(role: .cancel) {
             done(nil)
          } label: {
-            Text("cancel")
+            Text(L("cancel"))
                .frame(maxWidth: .infinity)
          }
          .buttonStyle(.bordered)

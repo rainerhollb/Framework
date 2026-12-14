@@ -1,0 +1,1 @@
+/* English: the keys are the English texts, so nothing to translate. This file makes sure that an app in English, e.g. Bottle Petrol Lamp, gets English texts also on a device set to German. See RadioText.swift */

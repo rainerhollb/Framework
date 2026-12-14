@@ -41,8 +41,8 @@ public struct RadioView: View, Describable {
     */
    public static let USE_ELEMENT_TASKS = true
 
-   public static let RADIO_USAGE_NOT_UNDERSTOOD_STRING = "please read and understand important infos first"
-   public static let RADIO_OFF_STRING = "off"
+   public static let RADIO_USAGE_NOT_UNDERSTOOD_STRING = L("please read and understand important infos first")
+   public static let RADIO_OFF_STRING = L("off")
    public static let SOLO_ORIGIN = "solo: "
 
    public static let SPACER_FONT: Font = .title
@@ -140,7 +140,7 @@ public struct RadioView: View, Describable {
       // The torch is in TorchView above, the wheels in WheelView below; MainView arranges them.
       VStack {
          
-         Button("radio", action: toggleRadio)
+         Button(L("radio"), action: toggleRadio)
             .font(.largeTitle)
          
          Text(RadioView.radioStationText(displayedRadioStation, streamTitle: streamTitle)
@@ -149,7 +149,7 @@ public struct RadioView: View, Describable {
             .font(.headline)
             .frame(minHeight: 90.0) // maybe only space for 70. iPhone 8 device actually requires 80 but then mobile consumption is too small
             .multilineTextAlignment(.center)
-            .alert("Radio stations",
+            .alert(L("Radio stations"),
                    isPresented: $presentRejectedRadioStations) {
                Button("OK") {
                   rejectedRadioStationsText = ""
@@ -312,7 +312,8 @@ public struct RadioView: View, Describable {
       if r == nil {
          return RadioView.RADIO_OFF_STRING
       } else {
-         return r!.origin + r!.name + "\n"
+         // the origin "solo: " is compared, only its display is translated
+         return (r!.origin == RadioView.SOLO_ORIGIN ? L(RadioView.SOLO_ORIGIN) : r!.origin) + r!.name + "\n"
          + (streamTitle.isEmpty ? r!.url : streamTitle)
       }
    }
@@ -359,7 +360,7 @@ public struct RadioView: View, Describable {
       let TIME_STRING: String = Time.timeString(Time.now(), Time.FORMAT_HHMMSS)
       mobileConsumptionDisplay =
       TIME_STRING.subString(from: 0, to:8) // using substring because sometimes there is an illegal .00x0 part added, i.e. 00:26:34.0030, when the TIME_STRING is displayed in an extra line
-      + RadioView.CLOCK_SEPARATOR + NEW_MOBILE_CONSUMPTION_TEXT
+      + RadioView.CLOCK_SEPARATOR + RadioText.cellular(NEW_MOBILE_CONSUMPTION_TEXT)
       if TIME_STRING.count > 8 {
          let errorpart = TIME_STRING.subString(from: 8)
          if errorpart != "" {

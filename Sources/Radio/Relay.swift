@@ -212,36 +212,39 @@ public final class Relay: ObservableObject, Describable {
     */
    public func explanation() -> String {
       guard let URL_STRING = station?.url else {
-         return "The radio of this device is off."
+         return L("The radio of this device is off.")
       }
       if lastSolo {
-         return "This device plays solo: it plays its own station and does not take part."
+         return L("This device plays solo: it plays its own station and does not take part.")
       }
       let SAME_STATION = hellos.values.filter { $0.hello.url == URL_STRING }
       if SAME_STATION.isEmpty {
-         return "No connected device plays the same station, or its radio is off."
+         return L("No connected device plays the same station, or its radio is off.")
       }
       if let NOT_PASSABLE = SAME_STATION.first(where: { !$0.hello.relayable }) {
-         return "The station of " + NOT_PASSABLE.hello.name + " cannot be passed on just now, "
-            + "e.g. because its stream broke off again and again. Each device plays the station itself."
+         return L("The station of %@ cannot be passed on just now, "
+            + "e.g. because its stream broke off again and again. Each device plays the station itself.", NOT_PASSABLE.hello.name)
       }
       if isNotRelayable(URL_STRING) {
-         return "This station cannot be passed on just now, e.g. because its stream broke off again and again. "
-            + "Each device plays the station itself."
+         return L("This station cannot be passed on just now, e.g. because its stream broke off again and again. "
+            + "Each device plays the station itself.")
       }
       if isLoadFailed(URL_STRING) && !SAME_STATION.contains(where: { $0.hello.score > 0 }) {
-         return "The stream broke off on this device again and again, and no other device can load it. "
-            + "This device plays the station itself."
+         return L("The stream broke off on this device again and again, and no other device can load it. "
+            + "This device plays the station itself.")
       }
       if lastOwnScore == 0 && !SAME_STATION.contains(where: { $0.hello.score > 0 }) {
-         return "No device can load the radio: none is in a Wifi network, "
-            + "and the mobile limit is \"\(Cellular.MOBILE_LIMIT_NONE)\" or there is no mobile data."
+         if !RadioHost.ALLOWS_CELLULAR {
+            return L("No device can load the radio: none is in a Wifi network (a hotspot does not count).")
+         }
+         return L("No device can load the radio: none is in a Wifi network, "
+            + "and the mobile limit is \"%@\" or there is no mobile data.", Cellular.MOBILE_LIMIT_NONE)
       }
       if case .listener = role, fallback {
-         return "Nothing arrived from the device passing the radio on. "
-            + "This device plays the station itself and tries again in half a minute."
+         return L("Nothing arrived from the device passing the radio on. "
+            + "This device plays the station itself and tries again in half a minute.")
       }
-      return "Passing the radio on is starting; this takes a few seconds."
+      return L("Passing the radio on is starting; this takes a few seconds.")
    }
 
    /**
@@ -672,11 +675,11 @@ public final class Relay: ObservableObject, Describable {
       case .source:
          let COUNT = listenerPeers().count
          if COUNT > 0 {
-            text = "sending radio stream to \(COUNT) device" + (COUNT == 1 ? "" : "s")
+            text = COUNT == 1 ? L("sending radio stream to 1 device") : L("sending radio stream to %d devices", COUNT)
          }
       case .listener:
          if relayAudible && !fallback {
-            text = "receiving radio stream"
+            text = L("receiving radio stream")
          }
       case .none:
          break
@@ -1521,15 +1524,15 @@ public enum OutputDelay {
     */
    public static func text(reported: Int, later: Int) -> String {
       if later == 0 {
-         return "actual delay \(reported) ms (as iOS reports)"
+         return L("actual delay %d ms (as iOS reports)", reported)
       }
       if later > 0 {
-         return "playing \(later) ms later\n"
-         + "if well adjusted, the actual delay is\n"
+         return L("playing %d ms later", later) + "\n"
+         + L("if well adjusted, the actual delay is") + "\n"
          + "\(reported) - \(later) = \(reported - later) ms"
       }
-      return "playing \(-later) ms earlier\n"
-      + "if well adjusted, the actual delay is\n"
+      return L("playing %d ms earlier", -later) + "\n"
+      + L("if well adjusted, the actual delay is") + "\n"
       + "\(reported) + \(-later) = \(reported - later) ms"
    }
 
@@ -1560,15 +1563,15 @@ public struct OutputDelayView: View {
       NavigationView {
          Form {
             Section {
-               Text("If this device sounds ahead of the others or behind them, e.g. with a Bluetooth loudspeaker, "
+               Text(L("If this device sounds ahead of the others or behind them, e.g. with a Bluetooth loudspeaker, "
                     + "move the slider until all sound together. The setting is kept for this output.\n"
                     + "If you adjust for a group of people, keep in mind that sound travels 3.3 to 3.5 meters "
                     + "in 10 ms, depending on the temperature. To adjust exactly, listen from a position between the speakers "
-                    + "and within the group.")
+                    + "and within the group."))
                   .font(.callout)
             }
-            Section(header: Text("Output: " + (name.isEmpty ? "unknown" : name))) {
-               Text("iOS reports a delay of \(reported) ms – adjust the actual delay:")
+            Section(header: Text(L("Output: %@", name.isEmpty ? L("unknown") : name))) {
+               Text(L("iOS reports a delay of %d ms – adjust the actual delay:", reported))
                // the slider sets the delay: "+" more delay (playing earlier), "-" less delay (playing later)
                HStack {
                   Button {
@@ -1577,7 +1580,7 @@ public struct OutputDelayView: View {
                      Image(systemName: "minus.circle")
                   }
                   .buttonStyle(.borderless)
-                  .accessibilityLabel("less delay")
+                  .accessibilityLabel(L("less delay"))
                   Slider(value: Binding(get: { -later }, set: { later = -$0 }),
                          in: Double(OutputDelay.RANGE.lowerBound) ... Double(OutputDelay.RANGE.upperBound),
                          step: Double(OutputDelay.STEP)) { editing in
@@ -1592,22 +1595,22 @@ public struct OutputDelayView: View {
                      Image(systemName: "plus.circle")
                   }
                   .buttonStyle(.borderless)
-                  .accessibilityLabel("more delay")
+                  .accessibilityLabel(L("more delay"))
                }
                Text(text())
                   .font(.headline)
-               Button("No correction") {
+               Button(L("No correction")) {
                   later = 0
                   save()
                }
                .disabled(later == 0)
             }
          }
-         .navigationTitle("Delay of the output")
+         .navigationTitle(L("Delay of the output"))
          .navigationBarTitleDisplayMode(.inline)
          .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-               Button("Done", action: done)
+               Button(L("Done"), action: done)
             }
          }
       }

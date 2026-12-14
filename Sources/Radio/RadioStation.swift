@@ -193,7 +193,7 @@ public struct RadioStation : Describable {
          changed = true
          RadioHost.LOG.timed("added new stations: " + ADDED.map { $0.name }.joined(separator: ", "), Self.typeName)
          RejectedRadioStations.shared.addNotice(
-            "These stations are new and were added to the wheel:\n"
+            L("These stations are new and were added to the wheel:") + "\n"
             + ADDED.map { $0.name }.joined(separator: "\n"))
       }
       rememberAddedStationsOffered()
@@ -366,7 +366,7 @@ public struct RadioStation : Describable {
             } catch let ERROR as InvalidRadioStation {
                RadioHost.LOG.timedError("line \(INDEX + 1) rejected: " + ERROR.reason, Self.typeName)
                RejectedRadioStations.shared.add(
-                  source: "the radio station file, line \(INDEX + 1)",
+                  source: L("the radio station file, line %d", INDEX + 1),
                   reason: ERROR.reason,
                   data: String(LINE))
             }
@@ -387,7 +387,7 @@ public struct RadioStation : Describable {
                writeRadioStations(radioStations: radioStations)
             }
             RejectedRadioStations.shared.addNotice(
-               "These stations are no longer offered by their provider and were removed from the wheel:\n"
+               L("These stations are no longer offered by their provider and were removed from the wheel:") + "\n"
                + RETIRED.map { $0.name }.joined(separator: "\n"))
          }
          if radioStations.isEmpty {
@@ -438,7 +438,7 @@ public final class RejectedRadioStations: @unchecked Sendable {
       if data.count > Self.MAX_DISPLAYED_DATA_LENGTH {
          shownData += "…"
       }
-      let MESSAGE = "Ignored radio station from " + source + ": " + reason + ".\n" + shownData
+      let MESSAGE = L("Ignored radio station from %@: %@.", source, L(reason)) + "\n" + shownData
       lock.lock()
       messages.append(MESSAGE)
       lock.unlock()
