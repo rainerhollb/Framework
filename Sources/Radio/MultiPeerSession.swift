@@ -459,11 +459,32 @@ public class MultiPeerSession: NSObject, ObservableObject, Describable {
       if RECEIVERS.isEmpty {
          return
       }
+      sendEach((MultiPeerSession.SENDTYPE_RELAY_HELLO + text).data(using: .utf8)!, to: RECEIVERS, "relay hello")
+   }
+
+   /**
+    Sends to all peers at once; if that fails, to each peer alone. A failing send to several peers
+    reaches none of them: a stale connection, e.g. of an earlier instance of the app on a device
+    installed again, would otherwise cut off all devices.
+    */
+   private func sendEach(_ data: Data, to peers: [MCPeerID], _ what: String) {
       do {
-         try session.send((MultiPeerSession.SENDTYPE_RELAY_HELLO + text).data(using: .utf8)!,
-                          toPeers: RECEIVERS, with: .reliable)
+         try session.send(data, toPeers: peers, with: .reliable)
+         return
       } catch {
-         LOG.timedError("Error for sending relay hello: \(String(describing: error))", Self.CLASS_AND_DEVICE)
+         if peers.count == 1 {
+            LOG.timedError("Error for sending \(what) to \(peers[0].displayName): \(String(describing: error))", Self.CLASS_AND_DEVICE)
+            return
+         }
+         LOG.timedError("Error for sending \(what) to \(peers.count) peers, sending to each: \(String(describing: error))",
+                        Self.CLASS_AND_DEVICE)
+      }
+      for PEER in peers {
+         do {
+            try session.send(data, toPeers: [PEER], with: .reliable)
+         } catch {
+            LOG.timedError("Error for sending \(what) to \(PEER.displayName): \(String(describing: error))", Self.CLASS_AND_DEVICE)
+         }
       }
    }
    
@@ -475,11 +496,7 @@ public class MultiPeerSession: NSObject, ObservableObject, Describable {
       if RECEIVERS.isEmpty {
          return
       }
-      do {
-         try session.send(data, toPeers: RECEIVERS, with: .reliable)
-      } catch {
-         LOG.timedError("Error for passing radio on: \(String(describing: error))", Self.CLASS_AND_DEVICE)
-      }
+      sendEach(data, to: RECEIVERS, "radio passed on")
    }
    
    /**
