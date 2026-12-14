@@ -360,7 +360,7 @@ public struct RadioView: View, Describable {
       let TIME_STRING: String = Time.timeString(Time.now(), Time.FORMAT_HHMMSS)
       mobileConsumptionDisplay =
       TIME_STRING.subString(from: 0, to:8) // using substring because sometimes there is an illegal .00x0 part added, i.e. 00:26:34.0030, when the TIME_STRING is displayed in an extra line
-      + RadioView.CLOCK_SEPARATOR + RadioText.cellular(NEW_MOBILE_CONSUMPTION_TEXT)
+      + RadioView.CLOCK_SEPARATOR + RadioView.shownMobileText(NEW_MOBILE_CONSUMPTION_TEXT)
       if TIME_STRING.count > 8 {
          let errorpart = TIME_STRING.subString(from: 8)
          if errorpart != "" {
@@ -373,6 +373,17 @@ public struct RadioView: View, Describable {
 
    }
    
+   /**
+    The mobile data below the station. An app playing the radio over Wifi only (RadioHost.ALLOWS_CELLULAR false)
+    shows only why the radio stopped, not the mobile data used.
+    */
+   static func shownMobileText(_ text: String) -> String {
+      if !RadioHost.ALLOWS_CELLULAR && !text.contains("Stopped playing") {
+         return ""
+      }
+      return RadioText.cellular(text)
+   }
+
    public func toggleRadio(){
       
       Task {
