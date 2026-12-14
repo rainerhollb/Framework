@@ -43,6 +43,8 @@
 "sending radio stream to 1 device" = "sende Radio an 1 Gerät";
 "sending radio stream to %d devices" = "sende Radio an %d Geräte";
 "receiving radio stream" = "empfange Radio";
+"receiving radio stream, passing it on to 1 device" = "empfange Radio und gebe es an 1 Gerät weiter";
+"receiving radio stream, passing it on to %d devices" = "empfange Radio und gebe es an %d Geräte weiter";
 "actual delay %d ms (as iOS reports)" = "tatsächliche Verzögerung %d ms (wie iOS meldet)";
 "playing %d ms later" = "spielt %d ms später";
 "if well adjusted, the actual delay is" = "gut eingestellt, ist die tatsächliche Verzögerung";

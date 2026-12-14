@@ -403,7 +403,29 @@ public final class Relay: ObservableObject, Describable {
             let BEST = candidates.max(by: { ($0.score, $0.device) < ($1.score, $1.device) }) else {
          return .none
       }
-      return BEST.device == RadioHost.DEVICE_ID ? .source : .listener(BEST.device)
+      // A connection may work in one direction only: this device hears the hellos of a device, but that one
+      // does not hear its hellos and never sends to it. So only a device this device can send to is listened
+      // to directly; else a connected device listening to it passes the radio on, see passOn.
+      let REACHABLE = Set(MultiPeerSession.instance?.reachablePeers() ?? [])
+      let RELAYS = hellos.values.filter {
+         REACHABLE.contains($0.peer) && $0.hello.url == URL_STRING
+            && !$0.hello.listensTo.isEmpty && $0.hello.listensTo != RadioHost.DEVICE_ID
+      }
+      if BEST.device == RadioHost.DEVICE_ID {
+         // a connected device listens to a source this device does not know: better than this device
+         if let RELAY = RELAYS.first(where: { hellos[$0.hello.listensTo] == nil }) {
+            return .listener(RELAY.hello.device)
+         }
+         return .source
+      }
+      if let ENTRY = hellos[BEST.device], REACHABLE.contains(ENTRY.peer) {
+         return .listener(BEST.device)
+      }
+      if let RELAY = RELAYS.min(by: { ($0.hello.listensTo != BEST.device ? 1 : 0, $0.hello.device)
+                                      < ($1.hello.listensTo != BEST.device ? 1 : 0, $1.hello.device) }) {
+         return .listener(RELAY.hello.device)
+      }
+      return .none
    }
 
    private func changeRole(to newRole: Role) {
@@ -659,14 +681,32 @@ public final class Relay: ObservableObject, Describable {
          makePlayer()
          for EARLIER in pending {
             player?.play(EARLIER, at: EARLIER.target - OFFSET)
+            passOn(EARLIER, at: EARLIER.target - OFFSET, packet)
          }
          pending = []
          player?.play(FRAMES, at: FRAMES.target - OFFSET)
+         passOn(FRAMES, at: FRAMES.target - OFFSET, packet)
       case Self.KIND_TITLE:
          RadioControl.instance.showStreamTitle(String(decoding: packet.payload, as: UTF8.self))
+         sendToListeners(Self.packet(kind: packet.kind, hash: packet.hash, fileType: packet.fileType, payload: packet.payload))
       default:
          break
       }
+   }
+
+   /**
+    A listener passes the radio on to devices listening to it, e.g. a device that cannot send to the source.
+    The time to be heard is changed to the clock of this device: its listeners ask this device for the time.
+    */
+   private func passOn(_ frames: RelayFrames, at target: Double,
+                       _ packet: (kind: UInt8, hash: UInt32, fileType: AudioFileTypeID, payload: Data)) {
+      // also without listeners: one joining gets first what is still to be heard, see serveNewListeners
+      var own = frames
+      own.target = target
+      let PACKET = Self.packet(kind: Self.KIND_FRAMES, hash: packet.hash, fileType: packet.fileType, payload: own.encoded())
+      serveNewListeners()
+      remember(target, PACKET)
+      sendToListeners(PACKET)
    }
 
    private func updateStatusText() {
@@ -679,7 +719,10 @@ public final class Relay: ObservableObject, Describable {
          }
       case .listener:
          if relayAudible && !fallback {
-            text = L("receiving radio stream")
+            let COUNT = listenerPeers().count
+            text = COUNT == 0 ? L("receiving radio stream")
+               : COUNT == 1 ? L("receiving radio stream, passing it on to 1 device")
+               : L("receiving radio stream, passing it on to %d devices", COUNT)
          }
       case .none:
          break

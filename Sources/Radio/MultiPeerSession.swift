@@ -257,6 +257,11 @@ public class MultiPeerSession: NSObject, ObservableObject, Describable {
       return session.connectedPeers.map { $0.displayName }
    }
 
+   /** the devices this device can send to; a device may still receive from others, see Relay.chooseRole */
+   public func reachablePeers() -> [MCPeerID] {
+      return session.connectedPeers
+   }
+
    public override init() {
       session = MCSession(peer: myPeerId, securityIdentity: nil, encryptionPreference: .none)
       LOG.timed("\(multiPeerServiceType) session created", Self.CLASS_AND_DEVICE)
