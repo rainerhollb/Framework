@@ -1,0 +1,87 @@
+//
+//  RadioHost.swift
+//  Framework, module Radio
+//
+//  What the app using the radio tells it: its name, its log, its texts, and what it can do.
+//  Set the values before the first view of the radio appears, e.g. in the init of the App.
+//
+//  Used by Bottle Petrol Lamp and DemSysDeu. Both find each other with the same Bonjour service,
+//  so devices running either app play together.
+//
+
+#if os(iOS)
+import Foundation
+import AVFoundation
+import SwiftUI
+import Libs
+
+public enum RadioHost {
+
+   /** shown in texts, e.g. "Bottle Petrol Lamp may not use the local network" */
+   nonisolated(unsafe) public static var APP_NAME = "Bottle Petrol Lamp"
+
+   /** the apps that play together, for texts like "no other device running … was found" */
+   nonisolated(unsafe) public static var PEER_APPS = "Bottle Petrol Lamp or DemSysDeu"
+
+   /** logged from all threads */
+   nonisolated(unsafe) public static var LOG = Log(true)
+
+   nonisolated(unsafe) public static var VIEW_ELEMENT_REFRESH_NANOS = UInt64(Time.NANOS_PER_SECOND)
+
+   /** the text of the sheet "important", which must be understood before the radio plays */
+   nonisolated(unsafe) public static var IMPORTANT_INFOS = ""
+
+   /**
+    false: the radio uses Wifi only. No mobile limit wheel; the limit stays "none", so the radio stops
+    when it would use mobile data, and the device does not offer to load the radio for others.
+    */
+   nonisolated(unsafe) public static var ALLOWS_CELLULAR = true
+
+
+   /** only for the layout of long station names on old iOS versions */
+   nonisolated(unsafe) public static var HAS_TORCH = false
+
+   /** sets the category of the audio session for the whole run of the app */
+   nonisolated(unsafe) public static var setAudioSessionCategory: () -> Void = {
+      do {
+         try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default,
+                                                         options: [.allowBluetoothA2DP, .allowAirPlay])
+      } catch {
+         RadioHost.LOG.timedError("audio session category not set: \(error)", "RadioHost")
+      }
+   }
+
+   /**
+    Opens a sheet for testing the connection by a long press on the connection line, e.g. PeerProbe
+    in Bottle Petrol Lamp; nil: no sheet. The parameter closes the sheet.
+    */
+   nonisolated(unsafe) public static var debugSheet: ((_ done: @escaping () -> Void) -> AnyView)? = nil
+
+   /**
+    Connects to other devices at the start of the app, before the radio views are shown, if this was allowed
+    before: the hint about playing together was confirmed. So a device without Wifi learns that a connected
+    device can pass the radio on. Bottle Petrol Lamp does not need it: its radio views are shown at the start.
+    */
+   @MainActor public static func connectIfAllowedBefore() {
+      if UserDefaults.standard.bool(forKey: WheelView.PEERING_HINT_SHOWN_KEY) {
+         MultiPeerSession.shared.start()
+      }
+   }
+
+   /**
+    A random identity of this device, made at the first start and kept until the app is deleted.
+    Tells own recordings from received ones even between two devices of the same model,
+    which have the same name. Says nothing about the device and is sent only to nearby devices.
+    */
+   public static let DEVICE_ID: String = {
+      let KEY = "deviceID"
+      if let ID = UserDefaults.standard.string(forKey: KEY) {
+         return ID
+      }
+      let ID = UUID().uuidString
+      UserDefaults.standard.set(ID, forKey: KEY)
+      return ID
+   }()
+}
+
+#endif

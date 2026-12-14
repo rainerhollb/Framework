@@ -14,6 +14,10 @@ let package = Package(
         .library(
             name: "Framework",
             targets: ["Extensions","Libs"]),
+        // the radio with playing together, used by Bottle Petrol Lamp and DemSysDeu; iOS only
+        .library(
+            name: "Radio",
+            targets: ["Radio"]),
     ],
     dependencies: [
         // Dependencies declare other packages that this package depends on.
@@ -28,6 +32,9 @@ let package = Package(
            .target(
             name: "Libs",
             dependencies: ["Extensions"]),
+        .target(
+            name: "Radio",
+            dependencies: ["Libs"]),
         .testTarget(
             name: "ExtensionsTests",
             dependencies: ["Extensions"]),
