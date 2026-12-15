@@ -386,6 +386,14 @@ public final class Relay: ObservableObject, Describable {
       guard let URL_STRING = station?.url, !isNotRelayable(URL_STRING) else {
          return .none
       }
+      // A connection may work in one direction only: this device hears the hellos of a device, but that one
+      // does not hear its hellos and never sends to it. So only a device this device can send to is listened
+      // to directly; else a connected device listening to it passes the radio on, see passOn.
+      let REACHABLE = Set(MultiPeerSession.instance?.reachablePeers() ?? [])
+      let RELAYS = hellos.values.filter {
+         REACHABLE.contains($0.peer) && $0.hello.url == URL_STRING
+            && !$0.hello.listensTo.isEmpty && $0.hello.listensTo != RadioHost.DEVICE_ID
+      }
       var candidates: [(device: String, score: Int)] = []
       let OWN_SCORE = await score(for: URL_STRING)
       lastOwnScore = OWN_SCORE
@@ -396,20 +404,16 @@ public final class Relay: ObservableObject, Describable {
          if !ENTRY.hello.relayable {
             return .none // the station can not be passed on: each plays its own
          }
-         candidates.append((DEVICE, ENTRY.hello.score))
+         // a device heard, but neither reachable nor heard through a connected device, can not be a source
+         // for this device: counting it, this device would wait for it, while others wait for this device
+         if REACHABLE.contains(ENTRY.peer) || RELAYS.contains(where: { $0.hello.listensTo == DEVICE }) {
+            candidates.append((DEVICE, ENTRY.hello.score))
+         }
       }
       // passing on only makes sense with at least one other device on the same station
       guard hellos.values.contains(where: { $0.hello.url == URL_STRING }),
             let BEST = candidates.max(by: { ($0.score, $0.device) < ($1.score, $1.device) }) else {
          return .none
-      }
-      // A connection may work in one direction only: this device hears the hellos of a device, but that one
-      // does not hear its hellos and never sends to it. So only a device this device can send to is listened
-      // to directly; else a connected device listening to it passes the radio on, see passOn.
-      let REACHABLE = Set(MultiPeerSession.instance?.reachablePeers() ?? [])
-      let RELAYS = hellos.values.filter {
-         REACHABLE.contains($0.peer) && $0.hello.url == URL_STRING
-            && !$0.hello.listensTo.isEmpty && $0.hello.listensTo != RadioHost.DEVICE_ID
       }
       if BEST.device == RadioHost.DEVICE_ID {
          // a connected device listens to a source this device does not know: better than this device
@@ -424,6 +428,10 @@ public final class Relay: ObservableObject, Describable {
       if let RELAY = RELAYS.min(by: { ($0.hello.listensTo != BEST.device ? 1 : 0, $0.hello.device)
                                       < ($1.hello.listensTo != BEST.device ? 1 : 0, $1.hello.device) }) {
          return .listener(RELAY.hello.device)
+      }
+      // devices that can not know better listen to this device: it serves them rather than letting them wait
+      if OWN_SCORE > 0, listenerPeers().contains(where: { REACHABLE.contains($0) }) {
+         return .source
       }
       return .none
    }
