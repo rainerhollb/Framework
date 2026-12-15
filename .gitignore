@@ -4,3 +4,6 @@
 
 # build products of Swift Package Manager
 .build/
+
+# personal Xcode settings, e.g. the order of the schemes
+xcuserdata/
