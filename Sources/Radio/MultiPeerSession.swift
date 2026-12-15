@@ -229,6 +229,8 @@ public class MultiPeerSession: NSObject, ObservableObject, Describable {
     Access with foundPeersLock.
     */
    private var foundInstances = [MCPeerID: (device: String, launch: Double)]()
+   /** the device a peer runs on, shared by the apps there, see RadioHost.SHARED_DEVICE_ID. Access with foundPeersLock. */
+   private var sharedDevices = [MCPeerID: String]()
    
    /**
     Invitations again after a lost connection, counted since the peer was found or connected;
@@ -240,8 +242,11 @@ public class MultiPeerSession: NSObject, ObservableObject, Describable {
    /** start of this app instance, sent in the discovery info */
    public static let LAUNCH = Date().timeIntervalSince1970
    public static let DISCOVERY_INFO = [DISCOVERY_DEVICE_KEY: RadioHost.DEVICE_ID,
-                                DISCOVERY_LAUNCH_KEY: String(LAUNCH)]
+                                DISCOVERY_LAUNCH_KEY: String(LAUNCH),
+                                DISCOVERY_SHARED_DEVICE_KEY: RadioHost.SHARED_DEVICE_ID]
    public static let DISCOVERY_DEVICE_KEY = "device"
+   /** the same for all apps on a device, see RadioHost.SHARED_DEVICE_ID; versions up to 2.5.1 send none */
+   public static let DISCOVERY_SHARED_DEVICE_KEY = "shared"
    public static let DISCOVERY_LAUNCH_KEY = "launch"
    public static let REINVITE_DELAY: TimeInterval = 2
    
@@ -277,7 +282,19 @@ public class MultiPeerSession: NSObject, ObservableObject, Describable {
     Names of the currently connected devices, for the display.
     */
    public func connectedPeerNames() -> [String] {
-      return session.connectedPeers.map { $0.displayName }
+      foundPeersLock.lock()
+      let SHARED_DEVICES = sharedDevices
+      foundPeersLock.unlock()
+      // both apps open on one device are two peers: shown as one device, the own device not at all
+      var seen: Set<String> = [RadioHost.SHARED_DEVICE_ID]
+      var names: [String] = []
+      for PEER in session.connectedPeers {
+         if let DEVICE = SHARED_DEVICES[PEER], !seen.insert(DEVICE).inserted {
+            continue
+         }
+         names.append(PEER.displayName)
+      }
+      return names
    }
 
    /** the devices this device can send to; a device may still receive from others, see Relay.chooseRole */
@@ -654,6 +671,9 @@ extension MultiPeerSession: MCNearbyServiceBrowserDelegate {
       }
       
       foundPeersLock.lock()
+      if let SHARED_DEVICE = info?[Self.DISCOVERY_SHARED_DEVICE_KEY] {
+         sharedDevices[peerID] = SHARED_DEVICE
+      }
       if let DEVICE = info?[Self.DISCOVERY_DEVICE_KEY],
          let LAUNCH = info?[Self.DISCOVERY_LAUNCH_KEY].flatMap(Double.init) {
          // the same device found before: only the instance of the latest start is the current one
@@ -666,6 +686,7 @@ extension MultiPeerSession: MCNearbyServiceBrowserDelegate {
          for OLD in SAME_DEVICE.keys where OLD != peerID {
             foundPeers.remove(OLD)
             foundInstances[OLD] = nil
+            sharedDevices[OLD] = nil
             reinvitations[OLD] = nil
             LOG.timed("\(OLD) is an old instance of \(peerID.displayName), forgotten", Self.CLASS_AND_DEVICE)
          }

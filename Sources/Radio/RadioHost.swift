@@ -94,6 +94,23 @@ public enum RadioHost {
       UserDefaults.standard.set(ID, forKey: KEY)
       return ID
    }()
+
+   /**
+    A random identity of this device shared by all apps playing the radio on it, kept in the App Group;
+    without one, DEVICE_ID. Both apps open on one device are two peers; counted as one device by it.
+    */
+   public static let SHARED_DEVICE_ID: String = {
+      guard let GROUP = APP_GROUP, let DEFAULTS = UserDefaults(suiteName: GROUP) else {
+         return DEVICE_ID
+      }
+      let KEY = "sharedDeviceID"
+      if let ID = DEFAULTS.string(forKey: KEY) {
+         return ID
+      }
+      let ID = UUID().uuidString
+      DEFAULTS.set(ID, forKey: KEY)
+      return ID
+   }()
 }
 
 #endif
