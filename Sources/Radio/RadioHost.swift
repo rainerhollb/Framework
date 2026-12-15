@@ -29,6 +29,12 @@ public enum RadioHost {
    /** the apps that play together, for texts like "no other device running … was found"; translated */
    nonisolated(unsafe) public static var PEER_APPS = "Bottle Petrol Lamp or DemSysDeu"
 
+   /**
+    The App Group shared by the apps playing the radio, e.g. for the nickname of the device; nil: kept by
+    each app alone. Every app sharing it needs the App Group in its entitlements.
+    */
+   nonisolated(unsafe) public static var APP_GROUP: String? = nil
+
    /** logged from all threads */
    nonisolated(unsafe) public static var LOG = Log(true)
 

@@ -85,18 +85,41 @@ public class MultiPeerSession: NSObject, ObservableObject, Describable {
 
    /** the nickname given in the app; nil: none, the model name is used */
    public static func nickname() -> String? {
-      let NAME = UserDefaults.standard.string(forKey: NICKNAME_KEY)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      let NAME = storedNickname().trimmingCharacters(in: .whitespacesAndNewlines)
       return NAME.isEmpty ? nil : fitted(NAME)
    }
 
    /** empty or nil: back to the model name */
    public static func setNickname(_ name: String?) {
       let NAME = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      // "" in the shared defaults: no nickname, the nickname kept by an app before is not taken over again
+      sharedDefaults()?.set(NAME.isEmpty ? "" : fitted(NAME), forKey: NICKNAME_KEY)
       if NAME.isEmpty {
          UserDefaults.standard.removeObject(forKey: NICKNAME_KEY)
       } else {
          UserDefaults.standard.set(fitted(NAME), forKey: NICKNAME_KEY)
       }
+   }
+
+   /** the defaults of the App Group shared by the apps playing the radio, see RadioHost.APP_GROUP */
+   private static func sharedDefaults() -> UserDefaults? {
+      RadioHost.APP_GROUP.flatMap { UserDefaults(suiteName: $0) }
+   }
+
+   /**
+    The nickname of all apps playing the radio on this device. Before there was one, each app kept its own:
+    the first app starting takes its own nickname over.
+    */
+   private static func storedNickname() -> String {
+      let OWN = UserDefaults.standard.string(forKey: NICKNAME_KEY) ?? ""
+      guard let SHARED = sharedDefaults() else {
+         return OWN
+      }
+      if let NAME = SHARED.string(forKey: NICKNAME_KEY) {
+         return NAME
+      }
+      SHARED.set(OWN, forKey: NICKNAME_KEY)
+      return OWN
    }
 
    /** the name as saved, shown in the app; differs from DEVICE_NAME until the next start after a change */

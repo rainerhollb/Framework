@@ -149,6 +149,7 @@ public struct RadioView: View, Describable {
             .font(.headline)
             .frame(minHeight: 90.0) // maybe only space for 70. iPhone 8 device actually requires 80 but then mobile consumption is too small
             .multilineTextAlignment(.center)
+            .textSelection(.enabled) // song and artist can be copied, e.g. to look them up
             .alert(L("Radio stations"),
                    isPresented: $presentRejectedRadioStations) {
                Button("OK") {

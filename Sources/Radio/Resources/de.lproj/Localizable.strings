@@ -31,7 +31,7 @@
 "cancel" = "abbrechen";
 "Name of the recording" = "Name der Aufnahme";
 "The radio of this device is off." = "Das Radio dieses Geräts ist aus.";
-"This device plays solo: it plays its own station and does not take part." = "Dieses Gerät spielt allein: Es spielt seinen eigenen Sender und macht nicht mit.";
+"This device plays solo: it plays its own station and does not take part." = "Dieses Gerät spielt solo: Es spielt seinen eigenen Sender und macht nicht mit.";
 "No connected device plays the same station, or its radio is off." = "Kein verbundenes Gerät spielt denselben Sender, oder sein Radio ist aus.";
 "The station of %@ cannot be passed on just now, e.g. because its stream broke off again and again. Each device plays the station itself." = "Der Sender von %@ kann gerade nicht weitergegeben werden, z. B. weil sein Stream immer wieder abbrach. Jedes Gerät spielt den Sender selbst.";
 "This station cannot be passed on just now, e.g. because its stream broke off again and again. Each device plays the station itself." = "Dieser Sender kann gerade nicht weitergegeben werden, z. B. weil sein Stream immer wieder abbrach. Jedes Gerät spielt den Sender selbst.";
@@ -72,7 +72,7 @@
 "important" = "wichtig";
 "Playing together" = "Gemeinsam hören";
 "Continue" = "Weiter";
-"solo: " = "allein: ";
+"solo: " = "solo: ";
 "Bottle Petrol Lamp or DemSysDeu" = "Bottle Petrol Lamp oder DemSysDeu";
 "fields must be enclosed in quotes" = "Felder müssen in Anführungszeichen stehen";
 "fields must be separated by commas" = "Felder müssen durch Kommas getrennt sein";
