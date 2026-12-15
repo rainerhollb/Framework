@@ -75,6 +75,8 @@ public struct RadioView: View, Describable {
    
    public static var checkMobileInternetTask : Task<Void, Never>? = nil
    @State private var displayedRadioStation : RadioStation? = nil
+   /** the other app on this device playing the radio: this one does not start a second radio */
+   @State private var otherAppPlaying: String? = nil
    @State private var radioStationOrigin : String = ""
    
    @State private var streamTitle : String = ""
@@ -142,6 +144,13 @@ public struct RadioView: View, Describable {
          
          Button(L("radio"), action: toggleRadio)
             .font(.largeTitle)
+            .disabled(otherAppPlaying != nil)
+         if let otherAppPlaying {
+            Text(L("The radio is playing in %@. Switch it off there to listen here.", otherAppPlaying))
+               .font(.footnote)
+               .foregroundStyle(.secondary)
+               .multilineTextAlignment(.center)
+         }
          
          Text(RadioView.radioStationText(displayedRadioStation, streamTitle: streamTitle)
               // required by iPhone 8, in iPhone 11 Text is wrapping by itself:
@@ -163,6 +172,11 @@ public struct RadioView: View, Describable {
                   await Time.repeatUntilCancelled(every: RadioHost.VIEW_ELEMENT_REFRESH_NANOS, Self.typeName) {
                      await updateRadioStationDisplay()
                      updateRejectedRadioStationsDisplay()
+                     // only while the own radio is off: it can always be switched off
+                     let OTHER = await RadioControl.stopRadioActor.get() ? RadioHost.otherAppPlaying() : nil
+                     if otherAppPlaying != OTHER {
+                        otherAppPlaying = OTHER
+                     }
                   }
                }
             }
@@ -405,6 +419,10 @@ public struct RadioView: View, Describable {
          if await RadioControl.stopRadioActor.get()  {
             
             // off -> play
+            if RadioHost.otherAppPlaying() != nil {
+               RadioHost.LOG.timed("toggleRadio: the radio plays in another app on this device", Self.typeName)
+               return
+            }
             
             RadioHost.LOG.timed("toggleRadio: playRadioTask not set, play", Self.typeName)
             

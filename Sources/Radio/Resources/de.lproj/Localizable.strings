@@ -78,3 +78,4 @@
 "fields must be separated by commas" = "Felder müssen durch Kommas getrennt sein";
 "a field is missing after the last comma" = "nach dem letzten Komma fehlt ein Feld";
 "the name is empty" = "der Name ist leer";
+"The radio is playing in %@. Switch it off there to listen here." = "Das Radio läuft gerade in %@. Schalte es dort aus, um es hier zu hören.";

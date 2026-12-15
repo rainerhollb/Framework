@@ -84,6 +84,8 @@ public final class Relay: ObservableObject, Describable {
       var relayable: Bool
       /** device id of the source this device listens to, "" if none */
       var listensTo: String
+      /** the device the app runs on, see RadioHost.SHARED_DEVICE_ID; nil from versions up to 2.5.1 */
+      var shared: String? = nil
    }
    private var hellos: [String: (hello: Hello, peer: MCPeerID, time: Date)] = [:]
    private var lastHelloSent = Date.distantPast
@@ -295,6 +297,7 @@ public final class Relay: ObservableObject, Describable {
    // MARK: every second
 
    private func tick() async {
+      RadioHost.notePlaying(!(await RadioControl.stopRadioActor.get()))
       let SOLO = await MultiPeerSession.stopSendReceivePeerActor.get()
       lastSolo = SOLO
       let ACTIVE = station != nil && !SOLO && MultiPeerSession.instance?.connectedPeerNames().isEmpty == false
@@ -372,7 +375,8 @@ public final class Relay: ObservableObject, Describable {
                         url: URL_STRING,
                         score: await score(for: URL_STRING),
                         relayable: !isNotRelayable(URL_STRING),
-                        listensTo: listensTo)
+                        listensTo: listensTo,
+                        shared: RadioHost.SHARED_DEVICE_ID)
       guard let DATA = try? JSONEncoder().encode(HELLO), let TEXT = String(data: DATA, encoding: .utf8) else {
          return
       }
@@ -653,6 +657,7 @@ public final class Relay: ObservableObject, Describable {
             HELLO.protocolVersion == PROTOCOL else {
          return
       }
+      MultiPeerSession.instance?.noteSharedDevice(HELLO.shared, of: peer)
       Task { @MainActor in
          shared.hellos[HELLO.device] = (HELLO, peer, Date())
       }

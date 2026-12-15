@@ -95,6 +95,43 @@ public enum RadioHost {
       return ID
    }()
 
+   // MARK: one radio per device
+
+   private static let PLAYING_APP_KEY = "radioPlayingApp"
+   private static let PLAYING_ALIVE_KEY = "radioPlayingAlive"
+   /** an entry older than this is left by an app that stopped or crashed */
+   public static let PLAYING_ALIVE_WITHIN: TimeInterval = 5
+
+   private static func sharedDefaults() -> UserDefaults? {
+      APP_GROUP.flatMap { UserDefaults(suiteName: $0) }
+   }
+
+   /**
+    Called every second by Relay: an app playing the radio says so in the App Group, so that the other app
+    on this device does not start a second radio, which would play over it and impose its station.
+    */
+   public static func notePlaying(_ playing: Bool) {
+      guard let DEFAULTS = sharedDefaults() else {
+         return
+      }
+      if playing {
+         DEFAULTS.set(APP_NAME, forKey: PLAYING_APP_KEY)
+         DEFAULTS.set(Date().timeIntervalSince1970, forKey: PLAYING_ALIVE_KEY)
+      } else if DEFAULTS.string(forKey: PLAYING_APP_KEY) == APP_NAME {
+         DEFAULTS.removeObject(forKey: PLAYING_APP_KEY)
+         DEFAULTS.removeObject(forKey: PLAYING_ALIVE_KEY)
+      }
+   }
+
+   /** the name of the other app playing the radio on this device; nil: none */
+   public static func otherAppPlaying() -> String? {
+      guard let DEFAULTS = sharedDefaults(), let APP = DEFAULTS.string(forKey: PLAYING_APP_KEY), APP != APP_NAME,
+            Date().timeIntervalSince1970 - DEFAULTS.double(forKey: PLAYING_ALIVE_KEY) < PLAYING_ALIVE_WITHIN else {
+         return nil
+      }
+      return APP
+   }
+
    /**
     A random identity of this device shared by all apps playing the radio on it, kept in the App Group;
     without one, DEVICE_ID. Both apps open on one device are two peers; counted as one device by it.

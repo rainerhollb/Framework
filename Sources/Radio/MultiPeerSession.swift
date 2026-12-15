@@ -281,6 +281,19 @@ public class MultiPeerSession: NSObject, ObservableObject, Describable {
    /**
     Names of the currently connected devices, for the display.
     */
+   /**
+    The device a peer runs on, from its relay hello. The discovery info tells it too, but only for a peer this
+    device found itself; a peer inviting this device first may never be found.
+    */
+   public func noteSharedDevice(_ device: String?, of peer: MCPeerID) {
+      guard let device else {
+         return
+      }
+      foundPeersLock.lock()
+      sharedDevices[peer] = device
+      foundPeersLock.unlock()
+   }
+
    public func connectedPeerNames() -> [String] {
       foundPeersLock.lock()
       let SHARED_DEVICES = sharedDevices
@@ -686,7 +699,8 @@ extension MultiPeerSession: MCNearbyServiceBrowserDelegate {
          for OLD in SAME_DEVICE.keys where OLD != peerID {
             foundPeers.remove(OLD)
             foundInstances[OLD] = nil
-            sharedDevices[OLD] = nil
+            // sharedDevices[OLD] is kept: the old instance may stay connected for a while and is then
+            // counted as the device it runs on, not as one more device
             reinvitations[OLD] = nil
             LOG.timed("\(OLD) is an old instance of \(peerID.displayName), forgotten", Self.CLASS_AND_DEVICE)
          }
